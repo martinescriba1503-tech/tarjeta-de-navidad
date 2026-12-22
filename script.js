@@ -287,15 +287,25 @@
       audio.toggleMute();
     });
 
-    // Desbloquea la instrumental en el primer toque/clic del usuario (política móvil)
-    const unlockOnce = (e) => {
+    // Desbloqueo persistente y compatible con iOS Safari y Android Chrome
+    const unlockEvents = ["touchstart", "touchend", "pointerdown", "click", "keydown"];
+    const removeUnlockListeners = () => {
+      unlockEvents.forEach((evt) => {
+        document.removeEventListener(evt, handleFirstGesture, true);
+      });
+    };
+    const handleFirstGesture = (e) => {
       if (e.target && e.target.closest && e.target.closest("#btn-audio")) return;
       audio.unlockAndPlay();
+      window.setTimeout(() => {
+        if (audio.isRunning()) removeUnlockListeners();
+      }, 220);
     };
-    document.addEventListener("pointerdown", unlockOnce, { once: true, passive: true });
-    document.addEventListener("keydown", unlockOnce, { once: true });
+    unlockEvents.forEach((evt) => {
+      document.addEventListener(evt, handleFirstGesture, { capture: true, passive: true });
+    });
 
-    // Intento suave de reproducción automática al cargar
+    // Intento inmediato al cargar (si el navegador permite reproducción automática, suena directo)
     audio.start();
   }
 

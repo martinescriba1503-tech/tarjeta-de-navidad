@@ -14,10 +14,10 @@
 </head>
 <body>
   <main class="stage is-loading" id="app" aria-live="polite">
-    <!-- Botón flotante discreto de música / efectos de sonido -->
+    <!-- Botón flotante de música / efectos de sonido -->
     <button
       type="button"
-      class="audio-btn"
+      class="audio-btn needs-gesture"
       id="btn-audio"
       aria-label="Activar música navideña"
       aria-pressed="false"
@@ -31,6 +31,7 @@
         <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
         <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
       </svg>
+      <span class="audio-btn-label" id="audio-btn-label">Activar sonido</span>
     </button>
 
     <!-- Lienzo compartido de nieve (ligero, respetuoso de prefers-reduced-motion) -->

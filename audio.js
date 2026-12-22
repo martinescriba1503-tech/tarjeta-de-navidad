@@ -1,8 +1,8 @@
 /* ==========================================================
    AUDIO NAVIDEÑO – INDUSTRAC S.A.C. 2026
-   Instrumental ligera ("Noche de Paz" estilo caja musical / celesta)
+   Instrumental clara y cálida ("Noche de Paz" estilo celesta / caja musical)
    + efectos de sonido sutiles mediante Web Audio API.
-   Cero descargas externas • Funciona sin conexión en Android y iPhone.
+   Cero descargas externas • Optimizada para altavoces de celular.
    ========================================================== */
 
 (function (window) {
@@ -67,12 +67,14 @@
 
   let isMuted = false;
   let isPlaying = false;
+  let unlocked = false;
   let schedulerTimer = null;
   let nextBarTime = 0;
   let barIndex = 0;
   let stateChangeCallback = null;
 
-  const TARGET_MASTER_GAIN = 0.42;
+  // Nivel optimizado para que se escuche con claridad en parlantes de celular y PC
+  const TARGET_MASTER_GAIN = 0.88;
 
   function ensureContext() {
     if (!AudioCtx) return false;
@@ -80,26 +82,26 @@
       ctx = new AudioCtx();
 
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -16;
-      comp.knee.value = 18;
-      comp.ratio.value = 3;
-      comp.attack.value = 0.01;
-      comp.release.value = 0.18;
+      comp.threshold.value = -10;
+      comp.knee.value = 16;
+      comp.ratio.value = 3.5;
+      comp.attack.value = 0.008;
+      comp.release.value = 0.16;
 
       masterGain = ctx.createGain();
       masterGain.gain.value = isMuted ? 0 : TARGET_MASTER_GAIN;
 
       musicGain = ctx.createGain();
-      musicGain.gain.value = 0.82;
+      musicGain.gain.value = 0.95;
 
       sfxGain = ctx.createGain();
-      sfxGain.gain.value = 0.9;
+      sfxGain.gain.value = 0.95;
 
-      // Pequeña calidez (filtro pasa-bajos suave para evitar brillo metálico)
+      // Calidez suave manteniendo claridad de campana en celulares
       const warmth = ctx.createBiquadFilter();
       warmth.type = "lowpass";
-      warmth.frequency.value = 3800;
-      warmth.Q.value = 0.6;
+      warmth.frequency.value = 4600;
+      warmth.Q.value = 0.5;
 
       musicGain.connect(warmth);
       warmth.connect(comp);
@@ -108,6 +110,18 @@
       masterGain.connect(ctx.destination);
 
       createNoiseBuffer();
+
+      ctx.onstatechange = () => {
+        if (ctx.state === "running") {
+          unlocked = true;
+          if (isPlaying && !schedulerTimer) {
+            nextBarTime = ctx.currentTime + 0.05;
+            runScheduler();
+            schedulerTimer = window.setInterval(runScheduler, 120);
+          }
+        }
+        notify();
+      };
     }
     return true;
   }
@@ -121,37 +135,53 @@
     }
   }
 
+  // Truco estándar para desbloquear el altavoz en iOS Safari al primer toque
+  function pokeSilentBuffer() {
+    if (!ctx) return;
+    try {
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (err) {
+      // Ignorar si no aplica.
+    }
+  }
+
   function notify() {
     if (typeof stateChangeCallback === "function") {
       stateChangeCallback({
         supported: Boolean(AudioCtx),
-        playing: isPlaying && !isMuted && ctx && ctx.state === "running",
+        playing: isPlaying && !isMuted && Boolean(ctx && ctx.state === "running"),
         muted: isMuted,
+        unlocked,
       });
     }
   }
 
-  /* ---- Instrumentos ligeros ---- */
+  /* ---- Instrumentos (calibrados para parlantes de celular y PC) ---- */
   function playCelesta(freq, startTime, durationSec, volume) {
     if (!freq || !ctx) return;
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const gain = ctx.createGain();
+    const overtoneGain = ctx.createGain();
 
     osc1.type = "sine";
     osc1.frequency.setValueAtTime(freq, startTime);
 
-    // Armónico sutil tipo caja musical / campana suave
+    // Armónico cristalino para destacar con claridad en altavoces pequeños
     osc2.type = "triangle";
     osc2.frequency.setValueAtTime(freq * 2, startTime);
-    const overtoneGain = ctx.createGain();
-    overtoneGain.gain.setValueAtTime(0.14, startTime);
-    overtoneGain.gain.exponentialRampToValueAtTime(0.001, startTime + Math.min(durationSec * 0.55, 0.9));
+
+    overtoneGain.gain.setValueAtTime(0.24, startTime);
+    overtoneGain.gain.exponentialRampToValueAtTime(0.001, startTime + Math.min(durationSec * 0.72, 1.1));
 
     gain.gain.setValueAtTime(0.0001, startTime);
     gain.gain.linearRampToValueAtTime(volume, startTime + 0.014);
-    gain.gain.exponentialRampToValueAtTime(volume * 0.36, startTime + 0.22);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.65);
+    gain.gain.exponentialRampToValueAtTime(volume * 0.52, startTime + 0.36);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.8);
 
     osc1.connect(gain);
     osc2.connect(overtoneGain);
@@ -160,8 +190,8 @@
 
     osc1.start(startTime);
     osc2.start(startTime);
-    osc1.stop(startTime + durationSec + 0.72);
-    osc2.stop(startTime + durationSec + 0.72);
+    osc1.stop(startTime + durationSec + 0.85);
+    osc2.stop(startTime + durationSec + 0.85);
   }
 
   function playHarp(freq, startTime, volume) {
@@ -173,14 +203,14 @@
     osc.frequency.setValueAtTime(freq, startTime);
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(volume, startTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.45);
+    gain.gain.linearRampToValueAtTime(volume, startTime + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.55);
 
     osc.connect(gain);
     gain.connect(musicGain);
 
     osc.start(startTime);
-    osc.stop(startTime + 1.5);
+    osc.stop(startTime + 1.6);
   }
 
   function playPadChord(noteNames, startTime, durationSec, volume) {
@@ -196,11 +226,11 @@
       osc.frequency.setValueAtTime(freq, startTime);
 
       filter.type = "lowpass";
-      filter.frequency.value = 900;
+      filter.frequency.value = 1100;
 
       gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(volume, startTime + 0.45);
-      gain.gain.setValueAtTime(volume * 0.88, startTime + Math.max(durationSec - 0.5, 0.5));
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.42);
+      gain.gain.setValueAtTime(volume * 0.9, startTime + Math.max(durationSec - 0.5, 0.5));
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.35);
 
       osc.connect(filter);
@@ -219,8 +249,8 @@
 
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
-    filter.frequency.value = 6400;
-    filter.Q.value = 2.6;
+    filter.frequency.value = 6200;
+    filter.Q.value = 2.4;
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, startTime);
@@ -235,28 +265,31 @@
     src.stop(startTime + 0.26);
   }
 
-  /* ---- Programador sin saltos ---- */
+  /* ---- Programador continuo sin saltos ---- */
   function scheduleBar(bar, startTime) {
     const barDuration = BEAT * 3;
-    playPadChord(bar.chord, startTime, barDuration, 0.046);
+    playPadChord(bar.chord, startTime, barDuration, 0.11);
 
     bar.arp.forEach((name, idx) => {
-      playHarp(NOTE_HZ[name], startTime + idx * BEAT, idx === 0 ? 0.068 : 0.044);
+      playHarp(NOTE_HZ[name], startTime + idx * BEAT, idx === 0 ? 0.21 : 0.14);
     });
 
     bar.notes.forEach(([name, offsetBeats, lenBeats]) => {
-      playCelesta(NOTE_HZ[name], startTime + offsetBeats * BEAT, lenBeats * BEAT, 0.14);
+      playCelesta(NOTE_HZ[name], startTime + offsetBeats * BEAT, lenBeats * BEAT, 0.42);
     });
 
     if (bar.shimmer) {
-      playSleighShimmer(startTime, musicGain, 0.024);
-      playSleighShimmer(startTime + 0.11, musicGain, 0.015);
+      playSleighShimmer(startTime, musicGain, 0.06);
+      playSleighShimmer(startTime + 0.11, musicGain, 0.04);
     }
   }
 
   function runScheduler() {
     if (!isPlaying || !ctx || ctx.state !== "running") return;
-    const lookAhead = 0.28;
+    if (nextBarTime < ctx.currentTime - 0.5) {
+      nextBarTime = ctx.currentTime + 0.05;
+    }
+    const lookAhead = 0.3;
     while (nextBarTime < ctx.currentTime + lookAhead) {
       scheduleBar(SCORE[barIndex], nextBarTime);
       nextBarTime += BEAT * 3;
@@ -265,18 +298,26 @@
   }
 
   function startLoop() {
-    if (!ensureContext()) return;
+    if (!ensureContext()) return false;
     isPlaying = true;
+    pokeSilentBuffer();
 
     const begin = () => {
       if (ctx.state !== "running") {
         notify();
         return;
       }
+      unlocked = true;
+      if (masterGain && !isMuted) {
+        masterGain.gain.cancelScheduledValues(ctx.currentTime);
+        masterGain.gain.setTargetAtTime(TARGET_MASTER_GAIN, ctx.currentTime, 0.05);
+      }
       if (!schedulerTimer) {
-        nextBarTime = ctx.currentTime + 0.08;
+        nextBarTime = ctx.currentTime + 0.05;
         runScheduler();
         schedulerTimer = window.setInterval(runScheduler, 120);
+      } else {
+        runScheduler();
       }
       notify();
     };
@@ -286,6 +327,7 @@
     } else {
       begin();
     }
+    return ctx.state === "running";
   }
 
   /* ---- Efectos de sonido (SFX) ---- */
@@ -303,18 +345,17 @@
   function playEnvelopeRevealSfx() {
     if (!ensureContext() || isMuted || ctx.state !== "running") return;
     const now = ctx.currentTime + 0.02;
-    const notes = ["G5", "B5", "D6"];
-    notes.forEach((n, i) => {
-      playSfxBell(NOTE_HZ[n], now + i * 0.075, 0.11, 0.75);
+    ["G5", "B5", "D6"].forEach((n, i) => {
+      playSfxBell(NOTE_HZ[n], now + i * 0.075, 0.24, 0.8);
     });
-    playSleighShimmer(now, sfxGain, 0.05);
+    playSleighShimmer(now, sfxGain, 0.09);
   }
 
   function playEnvelopeOpenSfx() {
     runSfxWhenReady(() => {
       const now = ctx.currentTime;
 
-      // Suave roce de papel al abrir la solapa
+      // Roce suave de papel al abrir el sobre
       if (noiseBuffer) {
         const src = ctx.createBufferSource();
         src.buffer = noiseBuffer;
@@ -326,7 +367,7 @@
 
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.11, now + 0.05);
+        gain.gain.linearRampToValueAtTime(0.2, now + 0.05);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
 
         src.connect(filter);
@@ -337,11 +378,10 @@
       }
 
       // Destello mágico ascendente
-      const sparkle = ["G5", "A5", "B5", "D6", "E6", "G6"];
-      sparkle.forEach((n, i) => {
-        playSfxBell(NOTE_HZ[n], now + 0.08 + i * 0.055, 0.085, 0.85);
+      ["G5", "A5", "B5", "D6", "E6", "G6"].forEach((n, i) => {
+        playSfxBell(NOTE_HZ[n], now + 0.08 + i * 0.055, 0.18, 0.9);
       });
-      playSleighShimmer(now + 0.16, sfxGain, 0.045);
+      playSleighShimmer(now + 0.16, sfxGain, 0.08);
     });
   }
 
@@ -349,14 +389,14 @@
     runSfxWhenReady(() => {
       const now = ctx.currentTime + 0.03;
       ["G4", "B4", "D5", "G5", "B5"].forEach((n, i) => {
-        playSfxBell(NOTE_HZ[n], now + i * 0.06, 0.09, 1.3);
+        playSfxBell(NOTE_HZ[n], now + i * 0.06, 0.18, 1.35);
       });
     });
   }
 
   function playSoftTapSfx() {
     runSfxWhenReady(() => {
-      playSfxBell(NOTE_HZ.D5, ctx.currentTime, 0.075, 0.38);
+      playSfxBell(NOTE_HZ.D5, ctx.currentTime, 0.16, 0.4);
     });
   }
 
@@ -369,11 +409,11 @@
 
     osc.type = "sine";
     osc.frequency.setValueAtTime(freq, startTime);
-    oscHi.type = "sine";
+    oscHi.type = "triangle";
     oscHi.frequency.setValueAtTime(freq * 2, startTime);
 
-    hiGain.gain.setValueAtTime(0.18, startTime);
-    hiGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration * 0.45);
+    hiGain.gain.setValueAtTime(0.22, startTime);
+    hiGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration * 0.5);
 
     gain.gain.setValueAtTime(0.0001, startTime);
     gain.gain.linearRampToValueAtTime(volume, startTime + 0.01);
@@ -396,29 +436,31 @@
 
     if (!isPlaying || ctx.state === "suspended") {
       isMuted = false;
-      masterGain.gain.cancelScheduledValues(ctx.currentTime);
-      masterGain.gain.setTargetAtTime(TARGET_MASTER_GAIN, ctx.currentTime, 0.08);
       startLoop();
       return true;
     }
 
     isMuted = !isMuted;
     masterGain.gain.cancelScheduledValues(ctx.currentTime);
-    masterGain.gain.setTargetAtTime(isMuted ? 0 : TARGET_MASTER_GAIN, ctx.currentTime, 0.08);
+    masterGain.gain.setTargetAtTime(isMuted ? 0 : TARGET_MASTER_GAIN, ctx.currentTime, 0.06);
     if (!isMuted) playSoftTapSfx();
     notify();
     return !isMuted;
   }
 
   function unlockAndPlay() {
-    if (!ensureContext() || isMuted) return;
-    startLoop();
+    if (!ensureContext() || isMuted) return false;
+    return startLoop();
+  }
+
+  function isRunning() {
+    return Boolean(ctx && ctx.state === "running");
   }
 
   function resetMelody() {
     barIndex = 0;
     if (ctx && ctx.state === "running") {
-      nextBarTime = ctx.currentTime + 0.08;
+      nextBarTime = ctx.currentTime + 0.05;
     }
   }
 
@@ -441,6 +483,7 @@
   window.ChristmasAudio = {
     start: startLoop,
     unlockAndPlay,
+    isRunning,
     toggleMute,
     resetMelody,
     onStateChange,
