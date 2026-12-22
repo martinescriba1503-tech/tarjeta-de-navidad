@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2136">
+  <meta name="description" content="Tarjeta Navideña Interactiva INDUSTRAC S.A.C. 2026">
+  <meta property="og:title" content="¡Feliz Navidad! – INDUSTRAC S.A.C.">
+  <meta property="og:description" content="Abre tu tarjeta navideña especial del equipo INDUSTRAC S.A.C.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>¡Feliz Navidad! – INDUSTRAC S.A.C.</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="stage is-loading" id="app" aria-live="polite">
+    <!-- Botón flotante discreto de música / efectos de sonido -->
+    <button
+      type="button"
+      class="audio-btn"
+      id="btn-audio"
+      aria-label="Activar música navideña"
+      aria-pressed="false"
+      title="Activar o silenciar música"
+    >
+      <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.5a9.2 9.2 0 0 1 0 13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      </svg>
+      <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <!-- Lienzo compartido de nieve (ligero, respetuoso de prefers-reduced-motion) -->
+    <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
+
+    <!-- =====================================================
+         ESCENARIO NOCTURNO COMPARTIDO (Pantallas 1, 2 y 4)
+         ===================================================== -->
+    <div class="night-backdrop" id="night-backdrop" aria-hidden="true">
+      <!-- Estrellas titilantes -->
+      <div class="stars-layer" id="stars-layer"></div>
+
+      <!-- Luna grande y suave -->
+      <div class="moon-wrap">
+        <div class="moon-glow"></div>
+        <svg class="moon-svg" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="moonGrad" cx="38%" cy="35%" r="68%">
+              <stop offset="0%" stop-color="#fffdf4"/>
+              <stop offset="60%" stop-color="#f6eccd"/>
+              <stop offset="100%" stop-color="#dfd0a2"/>
+            </radialGradient>
+          </defs>
+          <circle cx="90" cy="90" r="78" fill="url(#moonGrad)"/>
+          <circle cx="62" cy="68" r="13" fill="#d8c796" opacity="0.28"/>
+          <circle cx="114" cy="108" r="17" fill="#d8c796" opacity="0.22"/>
+          <circle cx="76" cy="126" r="9" fill="#d8c796" opacity="0.2"/>
+          <circle cx="118" cy="58" r="7" fill="#d8c796" opacity="0.22"/>
+        </svg>
+      </div>
+
+      <!-- Nubes suaves -->
+      <svg class="cloud cloud-1" viewBox="0 0 260 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22 58h216c12 0 18-10 10-18-6-6-16-6-23-3 1-16-14-27-30-21-10-16-35-17-46-1-9-6-22-4-28 5-14-6-32 3-34 19-10-2-22 3-26 12-10-1-19 2-24 7-8 0-17 0-15 0z" fill="#23415f" opacity="0.55"/>
+      </svg>
+      <svg class="cloud cloud-2" viewBox="0 0 220 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 46h186c10 0 14-8 8-14-5-5-14-5-20-2-1-13-14-22-27-17-9-13-29-13-39 0-8-4-18-2-24 6-12-4-26 4-28 16-9-1-18 3-22 9-7 1-16 2-34 2z" fill="#1d3752" opacity="0.62"/>
+      </svg>
+      <svg class="cloud cloud-3" viewBox="0 0 200 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 40h176c8 0 11-7 6-12-5-4-12-4-17-2-2-10-12-17-23-13-7-11-24-11-32-1-7-3-16-1-20 6-10-3-22 3-24 13-12-2-24 2-29 9z" fill="#294969" opacity="0.38"/>
+      </svg>
+
+      <!-- Paisaje navideño inferior (montañas, pinos nevados y casitas cálidas) -->
+      <svg class="winter-landscape" viewBox="0 0 430 220" preserveAspectRatio="xMidYMax slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#19334d"/>
+            <stop offset="100%" stop-color="#0d1e30"/>
+          </linearGradient>
+          <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#223e5c"/>
+            <stop offset="100%" stop-color="#102438"/>
+          </linearGradient>
+          <linearGradient id="snowSlope" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#c9daea" stop-opacity="0.28"/>
+            <stop offset="40%" stop-color="#18324c"/>
+            <stop offset="100%" stop-color="#0c1b2c"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Colinas lejanas -->
+        <path d="M-20 155 Q75 100 170 142 T360 128 Q410 120 450 145 L450 220 L-20 220 Z" fill="url(#hillBack)"/>
+
+        <!-- Pinos lejanos -->
+        <g fill="#0e2235" opacity="0.9">
+          <polygon points="28,136 16,162 40,162"/>
+          <polygon points="28,124 19,144 37,144"/>
+          <polygon points="56,142 46,166 66,166"/>
+          <polygon points="374,126 362,154 386,154"/>
+          <polygon points="374,113 365,134 383,134"/>
+          <polygon points="404,134 392,162 416,162"/>
+          <polygon points="338,138 328,162 348,162"/>
+        </g>
+
+        <!-- Colina media -->
+        <path d="M-20 168 Q115 128 240 162 T450 150 L450 220 L-20 220 Z" fill="url(#hillMid)"/>
+
+        <!-- Casita izquierda -->
+        <g transform="translate(36, 134)">
+          <rect x="6" y="18" width="32" height="22" fill="#13283d"/>
+          <polygon points="2,20 22,4 42,20" fill="#0d1e30"/>
+          <path d="M0 20 L22 3 L44 20 L39 21 L22 8 L5 21 Z" fill="#dbe9f6" opacity="0.65"/>
+          <rect x="13" y="25" width="7" height="7" rx="1" fill="#ffd97d" opacity="0.95"/>
+          <rect x="24" y="25" width="7" height="7" rx="1" fill="#f7b74a" opacity="0.85"/>
+          <rect x="29" y="6" width="5" height="9" fill="#0e2032"/>
+          <circle cx="32" cy="1" r="2.2" fill="#c7d8ea" opacity="0.28"/>
+          <circle cx="36" cy="-5" r="3" fill="#c7d8ea" opacity="0.18"/>
+        </g>
+
+        <!-- Casita derecha -->
+        <g transform="translate(314, 132)">
+          <rect x="8" y="16" width="28" height="20" fill="#13283d"/>
+          <polygon points="4,18 22,4 40,18" fill="#0d1e30"/>
+          <path d="M2 18 L22 3 L42 18 L37 19 L22 7 L7 19 Z" fill="#dbe9f6" opacity="0.6"/>
+          <rect x="14" y="23" width="6" height="6" rx="1" fill="#ffd97d" opacity="0.9"/>
+          <rect x="24" y="23" width="6" height="6" rx="1" fill="#f7b74a" opacity="0.85"/>
+        </g>
+
+        <!-- Casita pequeña central-izquierda -->
+        <g transform="translate(96, 146)">
+          <rect x="4" y="12" width="22" height="16" fill="#0f2134"/>
+          <polygon points="1,13 15,2 29,13" fill="#0a1826"/>
+          <path d="M0 13 L15 1 L30 13 L26 14 L15 5 L4 14 Z" fill="#d5e5f4" opacity="0.55"/>
+          <rect x="11" y="17" width="6" height="6" rx="1" fill="#ffd97d" opacity="0.85"/>
+        </g>
+
+        <!-- Colina frontal nevada -->
+        <path d="M-20 182 Q130 160 245 178 T450 174 L450 220 L-20 220 Z" fill="url(#snowSlope)"/>
+        <path d="M-20 182 Q130 160 245 178 T450 174" stroke="#dceaf7" stroke-width="2" stroke-opacity="0.35" fill="none"/>
+
+        <!-- Pinos primer plano izquierda y derecha -->
+        <g>
+          <!-- Pino izquierdo grande -->
+          <polygon points="18,136 2,178 34,178" fill="#0b1d2e"/>
+          <polygon points="18,120 4,154 32,154" fill="#0d2236"/>
+          <polygon points="18,108 8,134 28,134" fill="#0f273d"/>
+          <path d="M18 108 L11 124 Q18 128 25 124 Z" fill="#dceaf7" opacity="0.45"/>
+
+          <!-- Pino izquierdo secundario -->
+          <polygon points="78,154 66,184 90,184" fill="#0c2033"/>
+          <polygon points="78,142 69,166 87,166" fill="#0f273d"/>
+          <path d="M78 142 L72 154 Q78 158 84 154 Z" fill="#dceaf7" opacity="0.4"/>
+
+          <!-- Pino derecho grande -->
+          <polygon points="396,130 378,176 414,176" fill="#0b1d2e"/>
+          <polygon points="396,114 381,150 411,150" fill="#0d2236"/>
+          <polygon points="396,100 385,128 407,128" fill="#0f273d"/>
+          <path d="M396 100 L388 118 Q396 122 404 118 Z" fill="#dceaf7" opacity="0.45"/>
+
+          <!-- Pino derecho secundario -->
+          <polygon points="354,152 342,182 366,182" fill="#0c2033"/>
+          <polygon points="354,140 345,164 363,164" fill="#0f273d"/>
+          <path d="M354 140 L348 152 Q354 156 360 152 Z" fill="#dceaf7" opacity="0.38"/>
+        </g>
+
+        <!-- Suelo oscuro de cierre -->
+        <rect x="0" y="196" width="430" height="24" fill="#091523" opacity="0.65"/>
+      </svg>
+    </div>
+
+    <!-- =====================================================
+         PANTALLA 1: CARGA CON PAPÁ NOEL Y BARRA BASTÓN DE CARAMELO
+         (Pantalla inicial al abrir la tarjeta)
+         ===================================================== -->
+    <section class="screen screen-loading is-active" id="screen-loading" aria-label="Cargando tu carta navideña" aria-hidden="false">
+      <div class="loading-stage">
+        <!-- Papá Noel caricaturizado estilo flat/emoji fiel a la referencia -->
+        <div class="santa-wrap" aria-hidden="true">
+          <svg class="santa-svg" viewBox="0 0 180 165" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Hombros / abrigo rojo -->
+            <path d="M22 158 C24 134 46 118 90 118 C134 118 156 134 158 158 Z" fill="#d62828"/>
+            <!-- Franja blanca central del abrigo -->
+            <path d="M78 122 L102 122 L104 158 L76 158 Z" fill="#f3f5f6"/>
+            <!-- Cuello de barba/peluche -->
+            <path d="M52 122 C66 132 114 132 128 122 L124 110 L56 110 Z" fill="#e6e9ec"/>
+
+            <!-- Orejas -->
+            <circle cx="52" cy="86" r="10.5" fill="#f5b832"/>
+            <circle cx="128" cy="86" r="10.5" fill="#f5b832"/>
+
+            <!-- Gorro rojo (curvado hacia la derecha como la referencia) -->
+            <path d="M47 64 C47 30 68 18 96 18 C126 18 142 36 146 66 L138 69 C133 50 128 46 124 46 L52 64 Z" fill="#d92929"/>
+            <!-- Sombra sutil lado derecho del gorro -->
+            <path d="M126 28 C137 36 143 50 146 66 L136 68 C133 53 128 42 120 34 Z" fill="#bf2020" opacity="0.65"/>
+            <!-- Pompón blanco -->
+            <circle cx="144" cy="70" r="10" fill="#f5f7f8"/>
+
+            <!-- Barba blanca grande y esponjosa -->
+            <path d="M49 88 C45 104 49 124 62 135 C72 143 82 146 90 146 C98 146 108 143 118 135 C131 124 135 104 131 88 C127 78 121 76 116 80 L114 96 L66 96 L64 80 C59 76 53 78 49 88 Z" fill="#f5f7f8"/>
+
+            <!-- Rostro cálido (fiel al estilo emoji de la referencia) -->
+            <path d="M58 64 C58 54 69 50 90 50 C111 50 122 54 122 64 L122 90 C122 106 111 114 90 114 C69 114 58 106 58 90 Z" fill="#fcc73a"/>
+
+            <!-- Bigote suave conectado a la barba -->
+            <path d="M55 91 C59 100 72 103 90 103 C108 103 121 100 125 91 L126 113 C115 124 103 129 90 129 C77 129 65 124 54 113 Z" fill="#f5f7f8"/>
+
+            <!-- Borde blanco del gorro (esponjoso) -->
+            <path d="M43 60 C43 49 62 46 90 46 C118 46 137 49 137 60 C137 67 131 70 124 69 C112 67 101 66 90 66 C79 66 68 67 56 69 C49 70 43 67 43 60 Z" fill="#f5f7f8"/>
+
+            <!-- Ojos -->
+            <ellipse cx="73" cy="84" rx="5.2" ry="6.2" fill="#2e2d2d"/>
+            <ellipse cx="107" cy="84" rx="5.2" ry="6.2" fill="#2e2d2d"/>
+            <!-- Brillo mínimo -->
+            <circle cx="71.2" cy="81.6" r="1.5" fill="#ffffff" opacity="0.65"/>
+            <circle cx="105.2" cy="81.6" r="1.5" fill="#ffffff" opacity="0.65"/>
+
+            <!-- Mejillas suaves -->
+            <ellipse cx="64" cy="93" rx="5.2" ry="3" fill="#f29f2e" opacity="0.4"/>
+            <ellipse cx="116" cy="93" rx="5.2" ry="3" fill="#f29f2e" opacity="0.4"/>
+
+            <!-- Naricita cálida -->
+            <ellipse cx="90" cy="91" rx="6" ry="4.5" fill="#f2a729"/>
+
+            <!-- Sonrisa alegre -->
+            <path d="M77 105 Q90 119 103 105 Q90 109 77 105 Z" fill="#6b4437"/>
+          </svg>
+        </div>
+
+        <!-- Barra de progreso tipo bastón de caramelo -->
+        <div
+          class="candy-track"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          id="progress-bar"
+        >
+          <div class="candy-fill" id="progress-fill"></div>
+          <div class="candy-gloss" aria-hidden="true"></div>
+        </div>
+
+        <!-- Porcentaje estilo cursivo/manuscrito como la referencia -->
+        <div class="loading-percent" id="loading-percent">0%</div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         PANTALLA 2: SOBRE ROJO CON SELLO DE MUÑECO DE NIEVE
+         (Al hacer clic en el muñeco o el sobre se abre directo la carta)
+         ===================================================== -->
+    <section class="screen screen-envelope" id="screen-envelope" aria-label="Sobre navideño rojo con sello de muñeco de nieve" aria-hidden="true">
+      <div class="envelope-stage">
+        <p class="envelope-caption" id="envelope-caption">¡FELIZ NAVIDAD!</p>
+
+        <button type="button" class="envelope-button" id="btn-envelope" aria-label="Abrir sobre rojo con muñeco de nieve para ver la carta">
+          <div class="envelope" id="envelope">
+            <!-- Interior del sobre -->
+            <div class="envelope-back"></div>
+
+            <!-- Carta crema que asoma al abrir -->
+            <div class="envelope-letter-peek" aria-hidden="true">
+              <div class="peek-line peek-star">✦</div>
+              <div class="peek-title">¡Feliz Navidad!</div>
+              <div class="peek-bar"></div>
+              <div class="peek-bar short"></div>
+            </div>
+
+            <!-- Solapas geométricas diagonales (exactas a la referencia) -->
+            <div class="flap flap-left" aria-hidden="true"></div>
+            <div class="flap flap-right" aria-hidden="true"></div>
+            <div class="flap flap-bottom" aria-hidden="true"></div>
+
+            <!-- Solapa superior animable en 3D -->
+            <div class="flap-top-wrap" aria-hidden="true">
+              <div class="flap flap-top"></div>
+            </div>
+
+            <!-- Sello central: Muñeco de nieve (fiel a la referencia) -->
+            <div class="snowman-seal" id="snowman-seal" aria-hidden="true">
+              <svg class="snowman-svg" viewBox="0 0 140 165" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="snowBody" x1="0.2" y1="0" x2="0.85" y2="1">
+                    <stop offset="0%" stop-color="#f7f9fa"/>
+                    <stop offset="70%" stop-color="#edf0f3"/>
+                    <stop offset="100%" stop-color="#dbe1e7"/>
+                  </linearGradient>
+                </defs>
+                <!-- Sombra suave ligera (sin filtro SVG pesado para 60fps en celulares) -->
+                <ellipse cx="70" cy="147" rx="31" ry="6.5" fill="#320000" opacity="0.28"/>
+                <g>
+                  <!-- Brazos de ramita -->
+                  <g stroke="#595a5c" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M40 99 L17 85"/>
+                    <path d="M25 89 L22 78"/>
+                    <path d="M100 99 L123 85"/>
+                    <path d="M115 89 L118 78"/>
+                  </g>
+
+                  <!-- Cuerpo inferior -->
+                  <ellipse cx="70" cy="118" rx="34" ry="30" fill="url(#snowBody)"/>
+
+                  <!-- Botones oscuros -->
+                  <circle cx="70" cy="113" r="4.2" fill="#2c2e30"/>
+                  <circle cx="70" cy="127" r="4.4" fill="#2c2e30"/>
+
+                  <!-- Cabeza -->
+                  <ellipse cx="70" cy="70" rx="25" ry="23" fill="url(#snowBody)"/>
+
+                  <!-- Bufanda roja y verde a rayas -->
+                  <g>
+                    <!-- Banda principal del cuello -->
+                    <path d="M45 84 Q70 94 95 84 L96 93 Q70 103 44 93 Z" fill="#c7392b"/>
+                    <!-- Franjas verdes sobre la bufanda -->
+                    <path d="M51 86.2 L56 87.8 L55 96 L50 94.5 Z" fill="#3a7c45"/>
+                    <path d="M62 89 L68 89.6 L67.5 98 L61.5 97.5 Z" fill="#3a7c45"/>
+                    <path d="M74 89.5 L80 88.8 L80.5 97.2 L74.5 97.9 Z" fill="#3a7c45"/>
+                    <path d="M86 87.2 L91 85.4 L92 94 L87 95.6 Z" fill="#3a7c45"/>
+
+                    <!-- Cola colgante de la bufanda (derecha) -->
+                    <path d="M81 91 L92 89 L95 117 L83 119 Z" fill="#c7392b"/>
+                    <path d="M81.7 97 L92.8 95 L93.5 101 L82.2 103 Z" fill="#3a7c45"/>
+                    <path d="M82.5 108 L94.2 106 L94.7 112 L83 114 Z" fill="#3a7c45"/>
+                  </g>
+
+                  <!-- Ojos -->
+                  <ellipse cx="60.5" cy="68" rx="3.4" ry="4" fill="#27292b"/>
+                  <ellipse cx="79.5" cy="68" rx="3.4" ry="4" fill="#27292b"/>
+                  <!-- Brillo mínimo en ojos -->
+                  <circle cx="59.4" cy="66.6" r="1" fill="#ffffff" opacity="0.8"/>
+                  <circle cx="78.4" cy="66.6" r="1" fill="#ffffff" opacity="0.8"/>
+
+                  <!-- Sonrisa -->
+                  <path d="M61 78.5 Q70 84.5 79 78.5" stroke="#2c2e30" stroke-width="3" stroke-linecap="round" fill="none"/>
+
+                  <!-- Nariz de zanahoria apuntando a la derecha -->
+                  <path d="M69 72 C68 70 70 69 72 69.5 L92 73.2 C93.8 73.6 93.8 75.4 92 75.8 L72 77.6 C69.5 77.8 68.5 75.5 69 72 Z" fill="#ff961f"/>
+                  <path d="M74 71.2 L74.2 75.2 M80 72.1 L80.2 75.1" stroke="#e07408" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+
+                  <!-- Sombrero de copa gris oscuro con banda roja -->
+                  <g transform="rotate(3 70 46)">
+                    <!-- Copa -->
+                    <path d="M51 44 L54 18 C54.5 15.5 57 14 70 14 C83 14 85.5 15.5 86 18 L89 44 Z" fill="#4f5154"/>
+                    <!-- Banda roja -->
+                    <path d="M52 36 Q70 40 88 36 L88.8 43 Q70 47 51.2 43 Z" fill="#c94036"/>
+                    <!-- Ala -->
+                    <ellipse cx="70" cy="46" rx="28" ry="6.2" fill="#434548"/>
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </button>
+
+        <p class="envelope-hint" id="envelope-hint">Toca el muñeco de nieve para abrir tu carta</p>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         PANTALLA 4: CARTA NAVIDEÑA FINAL – INDUSTRAC S.A.C.
+         ===================================================== -->
+    <section class="screen screen-card" id="screen-card" aria-label="Carta navideña de INDUSTRAC S.A.C." aria-hidden="true">
+      <div class="card-scroll">
+        <article class="letter-card">
+          <!-- Adorno superior navideño -->
+          <div class="letter-ornament" aria-hidden="true">
+            <span class="ornament-line"></span>
+            <svg class="ornament-icon" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18 14 C12 6 4 7 2 14 C6 19 13 18 18 14 Z" fill="#2d6a45"/>
+              <path d="M18 14 C24 6 32 7 34 14 C30 19 23 18 18 14 Z" fill="#2d6a45"/>
+              <circle cx="18" cy="14" r="3.2" fill="#c0282c"/>
+              <circle cx="14.5" cy="17.5" r="2.7" fill="#a81d22"/>
+              <circle cx="21.5" cy="17.5" r="2.7" fill="#a81d22"/>
+              <circle cx="17.2" cy="13" r="0.9" fill="#ffffff" opacity="0.6"/>
+            </svg>
+            <span class="ornament-line"></span>
+          </div>
+
+          <header class="letter-header">
+            <h2 class="letter-title">¡FELIZ NAVIDAD!</h2>
+          </header>
+
+          <div class="letter-body">
+            <p class="letter-salutation">Querido equipo INDUSTRAC:</p>
+
+            <p>Gracias por su compromiso, esfuerzo y trabajo en equipo durante este año. ¡Cada logro lleva su huella!</p>
+
+            <p>Que disfruten estas fiestas con sus familias y el nuevo año llegue lleno de salud y grandes éxitos.</p>
+          </div>
+
+          <!-- Marco interactivo para tomar o subir la foto del equipo -->
+          <figure class="team-photo-frame" aria-label="Foto del equipo INDUSTRAC">
+            <div class="team-photo-box" id="team-photo-box">
+              <img
+                id="team-photo-img"
+                class="team-photo-img is-hidden"
+                alt="Foto del equipo INDUSTRAC S.A.C."
+              >
+              <div class="team-photo-placeholder" id="team-photo-placeholder">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6a2 2 0 0 0 1.6-.8l.6-.8A2 2 0 0 1 11.9 3.6h.2a2 2 0 0 1 1.6.8l.6.8a2 2 0 0 0 1.6.8h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-8z" stroke="currentColor" stroke-width="1.6"/>
+                  <circle cx="12" cy="12.5" r="3.2" stroke="currentColor" stroke-width="1.6"/>
+                </svg>
+                <span class="photo-placeholder-title">Tómense una foto del recuerdo</span>
+                <div class="photo-action-row">
+                  <label class="photo-action-btn primary" for="input-camera">Tomar foto</label>
+                  <label class="photo-action-btn" for="input-gallery">Subir foto</label>
+                </div>
+              </div>
+              <div class="photo-edit-bar is-hidden" id="photo-edit-bar">
+                <label class="photo-mini-btn" for="input-camera">Nueva</label>
+                <label class="photo-mini-btn" for="input-gallery">Galería</label>
+                <button type="button" class="photo-mini-btn danger" id="btn-remove-photo">Quitar</button>
+              </div>
+              <input type="file" id="input-camera" class="sr-only" accept="image/*" capture="user">
+              <input type="file" id="input-gallery" class="sr-only" accept="image/*">
+            </div>
+            <figcaption class="team-photo-caption">Familia INDUSTRAC · Navidad 2026</figcaption>
+          </figure>
+
+          <p class="letter-wish">¡FELIZ NAVIDAD Y PRÓSPERO AÑO NUEVO 2027!</p>
+
+          <footer class="letter-footer">
+            <div class="footer-sign-row">
+              <div class="brand-logo-frame">
+                <img
+                  src="assets/logo-industrac.jpg"
+                  alt="Logotipo oficial de INDUSTRAC S.A.C."
+                  class="brand-logo-img"
+                  width="54"
+                  height="54"
+                  decoding="async"
+                >
+              </div>
+              <div class="footer-sign-text">
+                <p class="letter-signoff">Con aprecio,</p>
+                <p class="letter-company">INDUSTRAC S.A.C.</p>
+              </div>
+            </div>
+          </footer>
+        </article>
+
+        <button type="button" class="replay-btn" id="btn-replay">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4.5 10a5.5 5.5 0 1 1 1.6 3.9M4.5 10V6.5M4.5 10H8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Volver a ver la tarjeta</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="audio.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

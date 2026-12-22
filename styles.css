@@ -1,0 +1,1021 @@
+/* ==========================================================
+   TARJETA NAVIDEÑA INDUSTRAC S.A.C. 2026
+   Optimizada para Android / iPhone • Cero dependencias externas
+   ========================================================== */
+
+:root {
+  /* Cielo nocturno */
+  --sky-top: #0b192b;
+  --sky-mid: #132840;
+  --sky-bottom: #193450;
+
+  /* Sobre rojo (fiel a la referencia) */
+  --env-top: #8f0404;
+  --env-side: #a33333;
+  --env-bottom: #6b0101;
+  --env-inside: #520404;
+  --env-radius: 18px;
+
+  /* Pantalla de carga (fiel a la referencia) */
+  --loading-bg: #0b1214;
+  --candy-red: #d12328;
+  --candy-white: #f7f9fa;
+
+  /* Carta final */
+  --paper-top: #fffdf8;
+  --paper-bottom: #f6ede0;
+  --gold: #c89b3c;
+  --gold-soft: #e2c987;
+  --crimson: #8f1d21;
+  --pine: #1e5638;
+  --ink: #2b2622;
+  --ink-muted: #5c5147;
+
+  /* Tipografías del sistema (sin descargas externas) */
+  --font-serif: "Georgia", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-script: "Segoe Script", "Bradley Hand", "Chalkboard SE", "Marker Felt", "Comic Sans MS", cursive;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--sky-top);
+  color: #f4f7fb;
+  font-family: var(--font-sans);
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100svh;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 56%, var(--sky-bottom) 100%);
+}
+
+/* ==========================================================
+   BOTÓN FLOTANTE DE AUDIO
+   ========================================================== */
+.audio-btn {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top) + 10px);
+  right: max(14px, env(safe-area-inset-right) + 10px);
+  z-index: 20;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 242, 200, 0.36);
+  background: rgba(11, 23, 38, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff6dc;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.audio-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.audio-btn .icon-sound-on {
+  display: none;
+}
+
+.audio-btn.is-playing .icon-sound-on {
+  display: block;
+}
+
+.audio-btn.is-playing .icon-sound-off {
+  display: none;
+}
+
+.audio-btn.is-playing {
+  border-color: rgba(242, 205, 114, 0.68);
+  background: rgba(22, 42, 64, 0.72);
+  color: #ffe8a3;
+}
+
+.audio-btn.needs-gesture {
+  animation: audioPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes audioPulse {
+  0%, 100% { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(255, 232, 163, 0.28); }
+  50% { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 0 8px rgba(255, 232, 163, 0); }
+}
+
+.audio-btn:active {
+  transform: scale(0.92);
+}
+
+/* ==========================================================
+   NIEVE EN CANVAS
+   ========================================================== */
+.snow-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+  transition: opacity 0.45s ease;
+}
+
+.stage.is-loading .snow-canvas {
+  opacity: 0;
+}
+
+/* ==========================================================
+   ESCENARIO NOCTURNO COMPARTIDO
+   ========================================================== */
+.night-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.55s ease;
+}
+
+.stage.is-loading .night-backdrop {
+  opacity: 0;
+}
+
+/* Pausa animaciones ocultas para ahorrar batería y mantener 60fps */
+.stage.is-loading .night-backdrop *,
+.stage.is-card .envelope,
+.stage:not(.is-loading) .santa-wrap,
+.stage:not(.is-loading) .candy-fill {
+  animation-play-state: paused;
+}
+
+.stars-layer {
+  position: absolute;
+  inset: 0 0 38% 0;
+}
+
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: #fffdf2;
+  opacity: 0.65;
+  animation: twinkle var(--twinkle-dur, 3.2s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.28; transform: scale(0.85); }
+  50% { opacity: 0.95; transform: scale(1.18); }
+}
+
+/* Luna grande y suave */
+.moon-wrap {
+  position: absolute;
+  top: max(6vh, env(safe-area-inset-top, 18px) + 28px);
+  right: 11%;
+  width: clamp(92px, 24vw, 140px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  animation: moonFloat 8s ease-in-out infinite;
+}
+
+.moon-glow {
+  position: absolute;
+  inset: -42%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 200, 0.32) 0%, rgba(246, 232, 180, 0.12) 42%, rgba(246, 232, 180, 0) 70%);
+}
+
+.moon-svg {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 0 18px rgba(255, 245, 204, 0.32));
+}
+
+@keyframes moonFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* Nubes suaves */
+.cloud {
+  position: absolute;
+  pointer-events: none;
+}
+
+.cloud-1 {
+  top: 14%;
+  left: -8%;
+  width: clamp(190px, 52vw, 310px);
+  animation: cloudDriftRight 26s ease-in-out infinite;
+}
+
+.cloud-2 {
+  top: 24%;
+  right: -10%;
+  width: clamp(170px, 44vw, 270px);
+  animation: cloudDriftLeft 30s ease-in-out infinite;
+}
+
+.cloud-3 {
+  top: 40%;
+  left: 8%;
+  width: clamp(140px, 38vw, 220px);
+  animation: cloudDriftRight 34s ease-in-out infinite reverse;
+}
+
+@keyframes cloudDriftRight {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(22px); }
+}
+
+@keyframes cloudDriftLeft {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-20px); }
+}
+
+/* Paisaje inferior */
+.winter-landscape {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(180px, 30vh, 270px);
+  display: block;
+}
+
+/* ==========================================================
+   BASE DE PANTALLAS Y TRANSICIONES
+   ========================================================== */
+.screen {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.55s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s ease;
+}
+
+.screen.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* ==========================================================
+   PANTALLA DE SOBRE ROJO CON SELLO DE MUÑECO DE NIEVE
+   ========================================================== */
+.screen-envelope {
+  z-index: 4;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+}
+
+.envelope-stage {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(18px, 3.6vh, 28px);
+}
+
+.envelope-caption {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 7.6vw, 2.5rem);
+  letter-spacing: 0.05em;
+  color: #fff8e7;
+  text-shadow:
+    0 2px 14px rgba(247, 211, 118, 0.28),
+    0 6px 24px rgba(5, 13, 24, 0.72);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.envelope-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  width: min(92vw, 430px);
+  display: block;
+  outline-offset: 8px;
+}
+
+.envelope {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.42 / 1;
+  border-radius: var(--env-radius);
+  perspective: 1100px;
+  transform: rotate(-1.5deg);
+  filter: drop-shadow(0 22px 34px rgba(3, 9, 18, 0.6));
+  animation: envelopeFloat 4.2s ease-in-out infinite;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+}
+
+.envelope-button:active .envelope:not(.is-opening) {
+  transform: rotate(0deg) scale(0.975);
+}
+
+@keyframes envelopeFloat {
+  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+  50% { transform: rotate(-0.6deg) translateY(-7px); }
+}
+
+.envelope.is-opening {
+  animation: none;
+  transform: rotate(0deg) scale(1.02);
+}
+
+/* Interior oscuro del sobre */
+.envelope-back {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--env-radius);
+  background: var(--env-inside);
+  overflow: hidden;
+}
+
+/* Carta crema que se asoma al abrir */
+.envelope-letter-peek {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 10%;
+  bottom: 10%;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f4ead8 100%);
+  border: 1px solid rgba(200, 155, 60, 0.42);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 14%;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(14%);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.22s, opacity 0.35s ease 0.16s;
+}
+
+.peek-star {
+  font-size: 1.15rem;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.peek-title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(0.98rem, 4.2vw, 1.32rem);
+  color: var(--crimson);
+  letter-spacing: 0.03em;
+}
+
+.peek-bar {
+  width: 58%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(143, 29, 33, 0.16);
+}
+
+.peek-bar.short {
+  width: 38%;
+}
+
+.envelope.is-opening .envelope-letter-peek {
+  opacity: 1;
+  transform: translateY(-28%);
+}
+
+/* Solapas geométricas diagonales (exactas a la referencia) */
+.flap {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--env-radius);
+  pointer-events: none;
+}
+
+.flap-left {
+  background: var(--env-side);
+  clip-path: polygon(0 0, 50% 50%, 0 100%);
+  z-index: 3;
+}
+
+.flap-right {
+  background: var(--env-side);
+  clip-path: polygon(100% 0, 50% 50%, 100% 100%);
+  z-index: 3;
+}
+
+.flap-bottom {
+  background: var(--env-bottom);
+  clip-path: polygon(0 100%, 50% 49%, 100% 100%);
+  z-index: 4;
+}
+
+/* Solapa superior con bisagra 3D */
+.flap-top-wrap {
+  position: absolute;
+  inset: 0;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  z-index: 5;
+  transition: transform 0.68s cubic-bezier(0.32, 0.08, 0.24, 1), z-index 0s linear 0.26s;
+}
+
+.flap-top {
+  background: linear-gradient(180deg, #980606 0%, var(--env-top) 100%);
+  clip-path: polygon(0 0, 100% 0, 50% 53%);
+  border-radius: var(--env-radius) var(--env-radius) 0 0;
+  backface-visibility: visible;
+}
+
+.envelope.is-opening .flap-top-wrap {
+  transform: rotateX(176deg);
+  z-index: 1;
+}
+
+.envelope.is-opening .flap-top {
+  filter: brightness(0.76);
+}
+
+/* Muñeco de nieve como sello central */
+.snowman-seal {
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  width: clamp(114px, 31vw, 152px);
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  pointer-events: none;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
+}
+
+.snowman-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.envelope.is-opening .snowman-seal {
+  transform: translate(-50%, -76%) scale(0.84);
+  opacity: 0;
+}
+
+.envelope-hint {
+  margin: 0;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(255, 248, 229, 0.1);
+  border: 1px solid rgba(255, 242, 200, 0.26);
+  color: #f7eed6;
+  font-size: 0.88rem;
+  letter-spacing: 0.02em;
+  transition: opacity 0.3s ease;
+}
+
+.envelope-stage.is-opening .envelope-caption,
+.envelope-stage.is-opening .envelope-hint {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* ==========================================================
+   PANTALLA 3: CARGA CON PAPÁ NOEL Y BARRA BASTÓN DE CARAMELO
+   ========================================================== */
+.screen-loading {
+  z-index: 7;
+  background: radial-gradient(circle at 50% 44%, #141c20 0%, var(--loading-bg) 56%, #070c0e 100%);
+  padding: 24px;
+}
+
+.loading-stage {
+  width: 100%;
+  max-width: 390px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  transform: translateY(-2vh);
+}
+
+.santa-wrap {
+  width: clamp(138px, 37vw, 178px);
+  animation: santaBob 1.3s ease-in-out infinite;
+}
+
+.santa-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+}
+
+@keyframes santaBob {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-6px) rotate(1deg); }
+}
+
+/* Barra horizontal bastón de caramelo */
+.candy-track {
+  position: relative;
+  width: min(86vw, 340px);
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.candy-fill {
+  position: relative;
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--candy-red);
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--candy-red) 0px,
+    var(--candy-red) 12px,
+    var(--candy-white) 12px,
+    var(--candy-white) 24px
+  );
+  background-size: 33.94px 33.94px;
+  animation: candyMove 0.85s linear infinite;
+  will-change: width, background-position;
+}
+
+@keyframes candyMove {
+  from { background-position: 0 0; }
+  to { background-position: 33.94px 0; }
+}
+
+.candy-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, 0.18) 100%);
+  pointer-events: none;
+}
+
+.loading-percent {
+  font-family: var(--font-script);
+  font-size: clamp(1.35rem, 5.4vw, 1.7rem);
+  font-weight: 700;
+  color: #f8f9fa;
+  letter-spacing: 0.05em;
+  min-width: 72px;
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================
+   PANTALLA 4: CARTA NAVIDEÑA FINAL
+   ========================================================== */
+.screen-card {
+  z-index: 5;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.card-scroll {
+  width: 100%;
+  min-height: 100%;
+  padding: max(58px, env(safe-area-inset-top) + 44px) 14px max(26px, env(safe-area-inset-bottom) + 18px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.letter-card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  padding: clamp(22px, 5vw, 32px) clamp(18px, 5vw, 30px);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bottom) 100%);
+  color: var(--ink);
+  border: 1.5px solid rgba(200, 155, 60, 0.52);
+  box-shadow:
+    0 24px 56px rgba(4, 11, 22, 0.62),
+    0 0 0 6px rgba(255, 250, 238, 0.06);
+  transform: translateY(18px) scale(0.97);
+  opacity: 0;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+}
+
+.letter-card::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(143, 29, 33, 0.2);
+  pointer-events: none;
+}
+
+.screen-card.is-active .letter-card {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.letter-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ornament-line {
+  flex: 1;
+  max-width: 60px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(200, 155, 60, 0.75), transparent);
+}
+
+.ornament-icon {
+  width: 30px;
+  height: 22px;
+}
+
+.letter-header {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.letter-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(1.55rem, 6.2vw, 2rem);
+  letter-spacing: 0.04em;
+  color: var(--crimson);
+}
+
+.letter-body {
+  font-family: var(--font-serif);
+  font-size: clamp(0.92rem, 3.6vw, 1rem);
+  line-height: 1.5;
+  color: var(--ink);
+  text-align: center;
+}
+
+.letter-body p {
+  margin: 0 0 8px;
+}
+
+.letter-salutation {
+  font-weight: 700;
+  color: var(--pine);
+  margin-bottom: 8px !important;
+}
+
+/* Marco estilo Polaroid para la foto del equipo */
+.team-photo-frame {
+  position: relative;
+  margin: 14px auto 14px;
+  padding: 9px 9px 26px;
+  max-width: 330px;
+  background: #ffffff;
+  border-radius: 6px;
+  border: 1px solid rgba(200, 155, 60, 0.42);
+  box-shadow: 0 10px 24px rgba(43, 38, 34, 0.14);
+  transform: rotate(-0.8deg);
+}
+
+.team-photo-frame::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(2deg);
+  width: 58px;
+  height: 15px;
+  border-radius: 2px;
+  background: rgba(200, 155, 60, 0.36);
+  border: 1px solid rgba(200, 155, 60, 0.25);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+.team-photo-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #f5efe6;
+}
+
+.team-photo-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.team-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  border: 1.5px dashed rgba(143, 29, 33, 0.3);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.team-photo-placeholder svg {
+  width: 28px;
+  height: 28px;
+  color: var(--crimson);
+  opacity: 0.78;
+}
+
+.photo-placeholder-title {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
+.photo-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.photo-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(143, 29, 33, 0.34);
+  background: #ffffff;
+  color: var(--crimson);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.photo-action-btn.primary {
+  background: var(--crimson);
+  border-color: var(--crimson);
+  color: #fffdf8;
+}
+
+.photo-action-btn:active,
+.photo-mini-btn:active {
+  transform: scale(0.95);
+}
+
+.photo-edit-bar {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.photo-mini-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(16, 24, 34, 0.72);
+  color: #fffdf8;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.photo-mini-btn.danger {
+  background: rgba(143, 29, 33, 0.86);
+}
+
+.team-photo-caption {
+  margin-top: 8px;
+  text-align: center;
+  font-family: var(--font-script);
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+
+.letter-wish {
+  text-align: center;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--pine);
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  padding: 9px 12px;
+  margin: 0 0 14px;
+  border-top: 1px solid rgba(200, 155, 60, 0.45);
+  border-bottom: 1px solid rgba(200, 155, 60, 0.45);
+  background: rgba(200, 155, 60, 0.08);
+  border-radius: 6px;
+  font-size: clamp(0.86rem, 3.4vw, 0.96rem);
+}
+
+.letter-footer {
+  text-align: center;
+  font-family: var(--font-serif);
+}
+
+.footer-sign-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.footer-sign-text {
+  text-align: left;
+}
+
+.letter-signoff {
+  margin: 0;
+  font-style: italic;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+
+.letter-company {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  font-size: 0.98rem;
+}
+
+/* Logotipo oficial de INDUSTRAC */
+.brand-logo-frame {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #004ea2;
+  border: 2px solid rgba(200, 155, 60, 0.55);
+  box-shadow: 0 4px 12px rgba(10, 42, 82, 0.22);
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transform: scale(1.04);
+}
+
+/* Botón discreto para repetir */
+.replay-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 245, 210, 0.34);
+  background: rgba(12, 26, 44, 0.65);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #fff6dc;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.replay-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.replay-btn:active {
+  transform: scale(0.96);
+  background: rgba(20, 42, 68, 0.85);
+}
+
+/* ==========================================================
+   ACCESIBILIDAD: REDUCCIÓN DE MOVIMIENTO
+   ========================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .star,
+  .moon-wrap,
+  .cloud-1,
+  .cloud-2,
+  .cloud-3,
+  .envelope,
+  .santa-wrap,
+  .candy-fill,
+  .audio-btn.needs-gesture {
+    animation: none !important;
+  }
+
+  .screen,
+  .envelope-letter-peek,
+  .flap-top-wrap,
+  .snowman-seal,
+  .letter-card {
+    transition-duration: 0.18s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* Ajustes finos para pantallas pequeñas */
+@media (max-height: 640px) {
+  .moon-wrap {
+    width: 82px;
+    top: 18px;
+  }
+
+  .envelope-stage {
+    gap: 14px;
+  }
+}
